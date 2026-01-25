@@ -1,1 +1,72 @@
+import csv
+import os
+from datetime import datetime
 
+RECORDS_DIR = "records"
+CASE_FILE = os.path.join(RECORDS_DIR, "cases.csv")
+EVIDENCE_FILE = os.path.join(RECORDS_DIR, "evidence_links.csv")
+
+os.makedirs(RECORDS_DIR, exist_ok=True)
+
+def case_exists(case_id):
+    if not os.path.exists(CASE_FILE):
+        return False
+
+    with open(CASE_FILE, newline="", encoding="utf-8") as f:
+        reader = csv.reader(f)
+        next(reader, None)  # skip header
+        for row in reader:
+            if row and row[0] == case_id:
+                return True
+    return False
+
+def load_evidence_links():
+    links = []
+    if os.path.exists(EVIDENCE_FILE):
+        with open(EVIDENCE_FILE, newline="", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                links.append(row)
+    return links
+
+print("Community Trace System Initialized")
+
+while True:
+    print("\nCommunity Trace Menu")
+    print("1. Register new case")
+    print("2. Link evidence to case")
+    print("3. Search evidence by SHA-256 hash")
+    print("4. Update case status")
+    print("5. Exit")
+
+    choice = input("Select an option: ").strip()
+
+    # OPTION 1 — Register case
+    if choice == "1":
+        case_id = input("Enter Case ID: ").strip()
+
+        if case_exists(case_id):
+            print("❌ Case ID already exists. Registration denied.")
+            continue
+
+        description = input("Enter case description: ").strip()
+        created_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        status = "Open"
+
+        file_exists = os.path.exists(CASE_FILE)
+
+        with open(CASE_FILE, "a", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f)
+            if not file_exists:
+                writer.writerow(["Case ID", "Description", "Status", "Created At"])
+            writer.writerow([case_id, description, status, created_at])
+
+        print("✅ Case registered successfully.")
+
+    # OPTION 5 — Exit
+    elif choice == "5":
+        print("Exiting Community Trace System.")
+        break
+
+    else:
+        print("Invalid option. Please try again.")
